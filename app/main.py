@@ -52,7 +52,7 @@ def main():
 
     tc = chat.choices[0].message.tool_calls
 
-    if len(tc) > 0:
+    if tc and len(tc) > 0:
         tc = tc[0]
         tool_name = tc.function.name
         file_path = json.loads(tc.function.arguments)["file_path"]
