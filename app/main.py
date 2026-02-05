@@ -1,7 +1,7 @@
 import argparse
 import os
 import sys
-
+import json
 from openai import OpenAI
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -47,8 +47,22 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    print(chat.choices[0].message.content)
+    if chat.choices[0].message.content:
+        print(chat.choices[0].message.content)
 
+    tc = chat.choices[0].message.tool_calls
+
+    if len(tc) > 0:
+        tc = tc[0]
+        tool_name = tc.function.name
+        file_path = json.loads(tc.function.arguments)["file_path"]
+
+        if tool_name == "ReadFile":
+            with open(file_path, "r") as f:
+                content = f.read()
+            print(content)
+        else:
+            raise RuntimeError("unknown tool name: %s" % tool_name)
 
 if __name__ == "__main__":
     main()
