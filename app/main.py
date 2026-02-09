@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 import json
+import subprocess
 from openai import OpenAI
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -62,6 +63,24 @@ def main():
                             },
                         }
                     }
+                },
+
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Bash",
+                        "description": "Execute a shell command",
+                        "parameters": {
+                            "type": "object",
+                            "required": ["command"],
+                            "properties": {
+                                "command": {
+                                "type": "string",
+                                "description": "The command to execute"
+                                }
+                            }
+                        }
+                    }
                 }
             ]
         )
@@ -85,6 +104,13 @@ def main():
                 messages.append({
                     "role": "tool",
                     "content": "File written successfully",
+                    "tool_call_id": tool_call.id})
+            elif tool_name == "Bash":
+                command = json.loads(tool_call.function.arguments)["command"]
+                result = subprocess.run(command, shell=True, capture_output=True)
+                messages.append({
+                    "role": "tool",
+                    "content": result.stdout.decode("utf-8"),
                     "tool_call_id": tool_call.id})
             else:
                 raise RuntimeError("unknown tool name: %s" % tool_name)
